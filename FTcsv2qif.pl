@@ -1,6 +1,6 @@
 #!/usr/bin/perl
 #
-# FTCSV2QIF - converts Fidelity's SMA csv files to qif files
+# FTCSV2QIF - converts Fidelity's Brokerage csv files to qif files
 #
 # Copyright © 2018 Stefanos Manganaris
 #
@@ -52,7 +52,7 @@ sub printTrans {
 	  print QIF "Y$trans{'security'}\n";
 	  print QIF "U$trans{'invstamt'}\n";
 	  print QIF "T$trans{'totalamt'}\n";
-	  #print QIF "M$trans{'memo'}\n";
+	 #print QIF "M$trans{'memo'}\n";
 	  print QIF "^\n";
 
 	  last SWITCH;
@@ -100,7 +100,7 @@ sub printTrans {
       print QIF "Q$trans{'qty'}\n";
       print QIF "U$trans{'invstamt'}\n";
       print QIF "T$trans{'totalamt'}\n";
-      #print QIF "M$trans{'memo'}\n";
+     #print QIF "M$trans{'memo'}\n";
       print QIF "^\n";
     }
 }
@@ -122,7 +122,8 @@ sub mapTType {
       if (/^\"?\s*NORMAL DISTR PARTIAL/) { $type="Withdraw"; last SWITCH; }
       if (/^\"?\s*DISTRIBUTION /) { $type="ShrsIn"; last SWITCH; }
       if (/^\"?\s*MERGER MER PAYOUT /) { $type="Sell"; last SWITCH; }
-      if (/^\"?\s*ADVISORY FEE (Cash)/) { $type="MiscExp"; last SWITCH; }
+      if (/^\"?\s*ADVISORY FEE \(Cash\)/) { $type="MiscExp"; last SWITCH; }
+      if (/^\"?\s*FOREIGN TAX PAID/) { $type="MiscExp"; last SWITCH; }      
       $type="??";
     }
     return($type);
@@ -150,18 +151,20 @@ my $body=0;
 
 while (<CSV>) {
   SWITCH: {
-      if (/^Run Date,Action,Symbol,Description,Type,Exchange Quantity,Exchange Currency,Quantity,Currency,Price,Exchange Rate,Commission,Fees,Accrued Interest,Amount,Cash Balance,Settlement Date/) { $body=1; last SWITCH; }
+      if (/^Run Date,Action,Symbol,Description,Type,Exchange Quantity,Exchange Currency,Currency,Price,Quantity,Exchange Rate,Commission,Fees,Accrued Interest,Amount,Cash Balance,Settlement Date/) { $body=1; last SWITCH; }
       if ($body && /^\s*$/) { $body=0; last SWITCH; }
       if ($body) {
 	  chop;
-	  my ($rdate,$type,$cusip,$security,$sectype,$eqty,$ecurr,$qty,$curr,$price,$erate,$commision,$fees,$intrst,$amt,$cash,$sdate) = split ',';
+	  my ($rdate,$type,$cusip,$security,$sectype,$eqty,$ecurr,$curr,$price,$qty,$erate,$commision,$fees,$intrst,$amt,$cash,$sdate) = split ',';
+	  if ($type =~ /^\"?\s*REINVESTMENT FIDELITY GOVERNMENT MONEY MARKET \(SPAXX\) \(Cash\)/) { last SWITCH; }	# ignore reinvestment in money market funds
 	  if ($type =~ /^\s*PURCHASE INTO CORE ACCOUNT/) { last SWITCH; }	# ignore settlements in money market funds
  	  if ($type =~ /^\s*REDEMPTION FROM CORE ACCOUNT/) { last SWITCH; }	# ignore settlements in money market funds
 	  else {
 	      %trans = initTrans();
 	      $trans{'date'}=cleandt($rdate);
 	      $trans{'type'}=mapTType($type);
-	      if ($semap{$cusip}) { $trans{'security'}=$semap{$cusip}; } else { $trans{'security'}=cleansec($cusip); }
+	      $cusip=cleansec($cusip);
+	      if ($semap{$cusip}) { $trans{'security'}=$semap{$cusip}; } else { $trans{'security'}=$cusip; }
 	      $trans{'price'}=cleanamt($price);
 	      $trans{'qty'}=abs($qty); 
 	      $trans{'invstamt'}=cleanamt($amt);
