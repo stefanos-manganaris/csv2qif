@@ -123,7 +123,9 @@ sub mapTType {
       if (/^\"?\s*DISTRIBUTION /) { $type="ShrsIn"; last SWITCH; }
       if (/^\"?\s*MERGER MER PAYOUT /) { $type="Sell"; last SWITCH; }
       if (/^\"?\s*ADVISORY FEE \(Cash\)/) { $type="MiscExp"; last SWITCH; }
-      if (/^\"?\s*FOREIGN TAX PAID/) { $type="MiscExp"; last SWITCH; }      
+      if (/^\"?\s*FOREIGN TAX PAID/) { $type="MiscExp"; last SWITCH; }
+      if (/^\"?\s*FEE CHARGED/) { $type="MiscExp"; last SWITCH; }
+      if (/^\"?\s*IN LIEU OF FRX SHARE SPINOFF FROM/) { $type="RtrnCap"; last SWITCH; }
       $type="??";
     }
     return($type);
@@ -131,7 +133,7 @@ sub mapTType {
 
 sub cleanamt {
     local $_=shift;
-    my ($amt) = /^\$?(.*)/;
+    my ($amt) = /^\"?\$?(.*)\"?$/;
     return(abs($amt));
 }
 
@@ -145,6 +147,20 @@ sub cleansec {
     local $_=shift;
     my ($sec) = /^\s*(.*)\s*/;
     return($sec);
+}
+
+sub cleanmemo {
+    local $_=shift;
+    my $memo;
+
+  SWITCH: {
+      if (/^\"?\s*ADVISORY FEE \(Cash\)/) { $memo="advisory fee"; last SWITCH; }
+      if (/^\"?\s*FOREIGN TAX PAID/) { $memo="foreign tax"; last SWITCH; }      
+      if (/^\"?\s*FEE CHARGED/) { $memo="fee charged"; last SWITCH; }
+      if (/^\"?\s*IN LIEU OF FRX SHARE SPINOFF FROM/) { $memo="in lieu of fractional shares"; last SWITCH; }
+      $memo=$_;
+    }
+    return($memo);
 }
 
 my $body=0;
@@ -169,7 +185,7 @@ while (<CSV>) {
 	      $trans{'qty'}=abs($qty); 
 	      $trans{'invstamt'}=cleanamt($amt);
 	      $trans{'totalamt'}=cleanamt($amt);
-	      $trans{'memo'}=$type;
+	      $trans{'memo'}=cleanmemo($type);
 	      printTrans();
 	      last SWITCH;
 	  }
