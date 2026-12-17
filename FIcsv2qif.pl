@@ -133,7 +133,7 @@ sub mapTType {
 
 sub cleanamt {
     local $_=shift;
-    my ($amt) = /^\$?(.*)/;
+    my ($amt) = /^\"?\$?(.*)\"?$/;
     return(abs($amt));
 }
 
@@ -172,7 +172,9 @@ while (<CSV>) {
       if ($body) {
 	  chop;
 	  my ($rdate,$type,$cusip,$security,$sectype,$price,$qty,$commision,$fees,$intrst,$amt,$cash,$sdate) = split ',';
-	  if ($type =~ /^\"?\s*CONV. TO ROTH IRA/) { last SWITCH; }	# ignore conversions - enter them manually
+	  if ($type =~ /^\"?\s*CASH CONTRIBUTION/) { last SWITCH; }	# ignore cash contributions - already entered manually
+	  if ($type =~ /^\"?\s*CONV.? TO ROTH IRA/) { last SWITCH; }	# ignore conversions - enter them manually
+	  if ($type =~ /^\"?\s*ROTH CONVERSION/) { last SWITCH; }	# ignore conversions - enter them manually
 	  if ($type =~ /^\"?\s*REINVESTMENT FIDELITY GOVERNMENT MONEY MARKET \(SPAXX\) \(Cash\)/) { last SWITCH; }	# ignore reinvestment in money market funds
 	  if ($type =~ /^\s*PURCHASE INTO CORE ACCOUNT/) { last SWITCH; }	# ignore settlements in money market funds
  	  if ($type =~ /^\s*REDEMPTION FROM CORE ACCOUNT/) { last SWITCH; }	# ignore settlements in money market funds
