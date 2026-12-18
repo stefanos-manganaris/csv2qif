@@ -137,6 +137,12 @@ sub cleanamt {
     return(abs($amt));
 }
 
+sub cleanqty {
+    local $_=shift;
+    my ($qty) = /^\"?(.*)\"?$/;
+    return(abs($qty));
+}
+
 sub cleandt {
     local $_=shift;
     my ($dt) = /^\s*(.*)/;
@@ -185,7 +191,7 @@ while (<CSV>) {
 	      $cusip=cleansec($cusip);
 	      if ($semap{$cusip}) { $trans{'security'}=$semap{$cusip}; } else { $trans{'security'}=$cusip; }
 	      $trans{'price'}=cleanamt($price);
-	      $trans{'qty'}=abs($qty); 
+	      $trans{'qty'}=cleanqty($qty); 
 	      $trans{'invstamt'}=cleanamt($amt);
 	      $trans{'totalamt'}=cleanamt($amt);
 	      $trans{'memo'}=cleanmemo($type);
